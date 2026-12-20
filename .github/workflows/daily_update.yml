@@ -1,0 +1,114 @@
+name: FundaLens Daily US Market Update (Free Plan)
+
+# =====================================================================
+# 完全無料(月額0円)・アプリを閉じていても毎営業日自動更新
+# ・米国夏時間(EDT: UTC-4): 16:00引け = UTC 20:00 → UTC 21:30 (JST 06:30) で更新
+# ・米国冬時間(EST: UTC-5): 16:00引け = UTC 21:00 → UTC 21:30 (16:30 EST) / 22:30 (17:30 EST, JST 07:30)
+# ・build.py --scheduled が America/New_York の営業日・16:15以降かつ
+#   同一営業日未更新かを自動判定し、休場日や2回目の重複実行を自動スキップします。
+# ・取得失敗時は前回の正常な docs/data.json を上書きせず維持します。
+# ・リポジトリ肥大化防止のため巨大DB/JSONはGitコミットせず、
+#   actions/cache で永続化し GitHub Pages (actions/deploy-pages) へ直接配信します。
+# =====================================================================
+on:
+  schedule:
+    - cron: "30 21 * * 1-5"   # UTC 21:30 (夏:17:30 EDT / 冬:16:30 EST / JST 06:30)
+    - cron: "30 22 * * 1-5"   # UTC 22:30 (夏:18:30 EDT / 冬:17:30 EST / JST 07:30・重複自動スキップ)
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "対象拡大ステージ (1: S&P500+NDX100+指数外, 2: 主要1000, 3: 全上場)"
+        required: false
+        default: "1"
+      max_deep_analyze:
+        description: "分析銘柄数上限 MAX_DEEP_ANALYZE（空欄でステージ全件）"
+        required: false
+        default: ""
+      force:
+        description: "キャッシュ・重複スキップを無視して強制実行 (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "fundalens-daily-update"
+  cancel-in-progress: false
+
+jobs:
+  update-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      should_deploy: ${{ steps.run_build.outputs.should_deploy }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install optional yfinance for chunked batch downloads
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt || echo "yfinance optional install skipped; using built-in HTTP fallback"
+
+      - name: Restore SQLite DB & previous healthy docs/ from cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            fundalens.db
+            docs/data.json
+            docs/index.html
+          key: fundalens-state-${{ github.run_id }}
+          restore-keys: |
+            fundalens-state-
+
+      - name: Run FundaLens pipeline (real market data, $0 free tier)
+        id: run_build
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || 'FundaLens GitHubActions contact@fundalens.local' }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          FMP_API_KEY: ${{ secrets.FMP_API_KEY }}
+          ALPHA_VANTAGE_API_KEY: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
+          YFINANCE_CHUNK_SIZE: "50"
+          MAX_DEEP_ANALYZE: ${{ inputs.max_deep_analyze }}
+        run: |
+          ARGS="--stage ${{ inputs.stage || '1' }} --workers 4"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            ARGS="$ARGS --scheduled"
+          fi
+          if [ "${{ inputs.force }}" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
+          echo "Executing: python -u build.py $ARGS"
+          python -u build.py $ARGS | tee build_output.log
+          if [ -f docs/data.json ] && [ -f docs/index.html ]; then
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload GitHub Pages artifact (docs/)
+        if: success() && steps.run_build.outputs.should_deploy == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy-pages:
+    needs: update-and-build
+    if: success() && needs.update-and-build.outputs.should_deploy == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

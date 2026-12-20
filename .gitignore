@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Secrets (NEVER commit API keys)
+.env
+.env.local
+*.key
+
+# SQLite database & WAL files (persisted via GitHub Actions cache, NOT committed to git)
+fundalens.db
+fundalens.db-wal
+fundalens.db-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Old / temporary build directories & logs
+data/
+dist/
+logs/
+*.log
+*.tmp
+tmp/
+.DS_Store
+Thumbs.db

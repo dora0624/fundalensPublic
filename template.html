@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FundaLens | 米国株ファンダメンタルズ自動分析・銘柄発掘</title>
+<style>
+:root {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text-sub: #475569;
+  --text-muted: #64748b;
+  --primary: #1d4ed8;
+  --primary-soft: #eff6ff;
+  --up: #059669;
+  --up-bg: #ecfdf5;
+  --down: #dc2626;
+  --down-bg: #fef2f2;
+  --warn: #d97706;
+  --warn-bg: #fffbeb;
+  --purple: #7c3aed;
+  --purple-bg: #f5f3ff;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --radius: 12px;
+}
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #1e293b;
+  --border: #263244;
+  --text: #f1f5f9;
+  --text-sub: #cbd5e1;
+  --text-muted: #94a3b8;
+  --primary: #60a5fa;
+  --primary-soft: #172554;
+  --up: #34d399;
+  --up-bg: #064e3b;
+  --down: #f87171;
+  --down-bg: #7f1d1d;
+  --warn: #fbbf24;
+  --warn-bg: #451a03;
+  --purple: #a78bfa;
+  --purple-bg: #2e1065;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font-family: inherit; }
+a { color: var(--primary); text-decoration: none; }
+
+/* Header */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.topbar-inner {
+  max-width: 1400px; margin: 0 auto; padding: 10px 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-logo {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+  color: #fff; font-weight: 800; font-size: 16px;
+  display: grid; place-items: center;
+}
+.brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+.brand-sub { font-size: 11px; color: var(--text-muted); }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  background: var(--surface-2); color: var(--text-sub); border: 1px solid var(--border);
+  white-space: nowrap; flex-shrink: 0;
+}
+.pill.free { background: var(--up-bg); color: var(--up); border-color: transparent; }
+.pill.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.pill.danger { background: var(--down-bg); color: var(--down); border-color: transparent; }
+.pill.new { background: #2563eb; color: #fff; border-color: transparent; font-size: 10px; padding: 1px 6px; }
+.pill.primary { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+
+.top-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.search-wrap { position: relative; }
+.search-input {
+  width: 240px; max-width: 60vw; padding: 7px 12px;
+  border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); font-size: 13px;
+}
+.search-dropdown {
+  position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: var(--shadow-lg); max-height: 340px; overflow-y: auto; z-index: 60;
+  display: none;
+}
+.search-dropdown.open { display: block; }
+.search-item {
+  padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid var(--border); font-size: 12px;
+}
+.search-item:hover { background: var(--surface-2); }
+
+.btn {
+  padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+}
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn.primary:hover { opacity: 0.92; }
+
+/* Nav Tabs & Breadcrumb */
+.nav-bar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 1400px; margin: 0 auto; padding: 0 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  overflow-x: auto;
+}
+.tabs { display: flex; gap: 4px; }
+.tab-btn {
+  padding: 11px 14px; border: none; background: transparent; color: var(--text-muted);
+  font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+.breadcrumb {
+  font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px;
+  white-space: nowrap; padding: 8px 0;
+}
+.breadcrumb span.link { color: var(--primary); cursor: pointer; font-weight: 600; }
+
+/* Main Container */
+.container { max-width: 1400px; margin: 0 auto; padding: 16px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.card-title {
+  margin: 0 0 12px; font-size: 15px; font-weight: 700;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.grid { display: grid; gap: 12px; }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-2-tables { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-macro { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1120px) {
+  .grid-2-tables { grid-template-columns: 1fr; }
+}
+@media (max-width: 1024px) {
+  .grid-4, .grid-macro { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .grid-4, .grid-3, .grid-2, .grid-2-tables, .grid-macro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-2-tables { grid-template-columns: 1fr; }
+  .search-input { width: 170px; }
+  .hide-sm { display: none !important; }
+}
+
+/* KPI & Macro */
+.kpi-box {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 11px 13px;
+}
+.kpi-label { font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+.kpi-val { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.kpi-sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+
+.up { color: var(--up); }
+.down { color: var(--down); }
+.warn-text { color: var(--warn); }
+
+/* Heatmap */
+.heatmap {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px;
+}
+.heat-cell {
+  border-radius: 10px; padding: 12px; cursor: pointer;
+  border: 1px solid var(--border); transition: transform 0.12s ease;
+}
+.heat-cell:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.heat-sec { font-weight: 700; font-size: 13px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+.heat-metrics { font-size: 11px; display: flex; justify-content: space-between; margin-top: 6px; opacity: 0.92; }
+
+/* Grade Badges */
+.grade {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 30px; height: 22px; padding: 0 6px; border-radius: 6px;
+  font-weight: 800; font-size: 12px; white-space: nowrap; flex-shrink: 0;
+}
+.grade-SS { background: #7c3aed; color: #fff; }
+.grade-S  { background: #1d4ed8; color: #fff; }
+.grade-A  { background: #059669; color: #fff; }
+.grade-B  { background: #0284c7; color: #fff; }
+.grade-C  { background: #d97706; color: #fff; }
+.grade-D  { background: #64748b; color: #fff; }
+
+.risk-badge {
+  display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.risk-1 { background: var(--up-bg); color: var(--up); }
+.risk-2 { background: var(--surface-2); color: var(--text-sub); }
+.risk-3 { background: var(--warn-bg); color: var(--warn); }
+.risk-4, .risk-5 { background: var(--down-bg); color: var(--down); }
+
+/* Ranking Chips */
+.rank-chips {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+}
+.chip {
+  padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text-sub); font-size: 12px; font-weight: 600;
+  cursor: pointer;
+}
+.chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* Filter Row */
+.filters {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px;
+}
+.filters select, .filters input[type="text"] {
+  padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); font-size: 12px;
+}
+
+/* Table */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th {
+  text-align: left; padding: 9px 8px; font-size: 11px; color: var(--text-muted);
+  border-bottom: 2px solid var(--border); white-space: nowrap; cursor: pointer;
+  background: var(--surface); position: sticky; top: 0;
+}
+td { padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr.stock-row { cursor: pointer; }
+tr.stock-row:hover { background: var(--surface-2); }
+.ticker-cell { font-weight: 800; font-size: 13.5px; color: var(--primary); }
+.name-cell { font-size: 11px; color: var(--text-muted); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-bar-bg { width: 70px; height: 7px; border-radius: 99px; background: var(--border); overflow: hidden; display: inline-block; vertical-align: middle; }
+.score-bar-fill { height: 100%; border-radius: 99px; background: var(--primary); }
+
+/* Detail Modal */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+  z-index: 80; display: none; overflow-y: auto; padding: 20px 12px;
+}
+.modal-backdrop.open { display: block; }
+.modal {
+  max-width: 1120px; margin: 0 auto; background: var(--surface);
+  border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow-lg);
+  overflow: hidden; cursor: default;
+}
+.modal-header {
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  background: var(--surface-2);
+}
+.modal-body { padding: 18px 20px; }
+.alert-box {
+  padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 12.5px; font-weight: 600;
+}
+.alert-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+.alert-danger { background: var(--down-bg); color: var(--down); border: 1px solid var(--down); }
+.alert-info { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--border); }
+
+.bar-row { display: grid; grid-template-columns: 115px 1fr 56px; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; }
+.bar-track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #0ea5e9); border-radius: 99px; }
+.bar-fill.tech { background: linear-gradient(90deg, #059669, #10b981); }
+
+.sim-box {
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px; margin-top: 12px;
+}
+.sim-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 12px; }
+.sim-controls input[type="range"] { width: 100%; }
+
+.star-btn {
+  background: none; border: none; font-size: 16px; cursor: pointer; padding: 2px 4px; color: var(--text-muted);
+}
+.star-btn.fav { color: #f59e0b; }
+
+.section-hidden { display: none; }
+.muted { color: var(--text-muted); font-size: 12px; }
+.mono { font-variant-numeric: tabular-nums; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo">FL</div>
+      <div>
+        <h1>FundaLens <span class="pill free">完全無料 Aプラン / 月額0円</span></h1>
+        <div class="brand-sub" id="metaSubtitle">米国株ファンダメンタルズ80%・テクニカル20% 自動発掘ダッシュボード</div>
+      </div>
+    </div>
+    <div class="top-controls">
+      <div class="search-wrap">
+        <input id="globalSearch" class="search-input" type="text" placeholder="ティッカー・社名検索 (例: NVDA, AAPL)" autocomplete="off">
+        <div id="searchDropdown" class="search-dropdown"></div>
+      </div>
+      <button id="compareTopBtn" class="btn">比較 (<span id="compareCount">0</span>)</button>
+      <button id="themeToggle" class="btn" title="ライト/ダーク切替">🌙 ダーク</button>
+    </div>
+  </div>
+</header>
+
+<nav class="nav-bar">
+  <div class="nav-inner">
+    <div class="tabs">
+      <button class="tab-btn active" data-view="overview">米国市場トップ</button>
+      <button class="tab-btn" data-view="sectors">11セクター・業種</button>
+      <button class="tab-btn" data-view="rankings">20種自動ランキング</button>
+      <button class="tab-btn" data-view="all">全分析銘柄一覧</button>
+      <button class="tab-btn" data-view="favorites">お気に入り (<span id="favCount">0</span>)</button>
+      <button class="tab-btn" data-view="compare">複数銘柄比較</button>
+      <button class="tab-btn" data-view="system">データソース・更新状況</button>
+    </div>
+    <div class="breadcrumb" id="breadcrumb">米国市場</div>
+  </div>
+</nav>
+
+<main class="container">
+  <!-- 1. 米国市場トップ -->
+  <section id="view-overview">
+    <div class="card">
+      <div class="card-title">
+        <span>米国市場サマリー・マクロ指標（実データ）</span>
+        <span id="updateBadges" class="tag-list"></span>
+      </div>
+      <div id="macroGrid" class="grid grid-macro"></div>
+    </div>
+
+    <div class="grid grid-3" id="highlightCards"></div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>11セクター強弱ヒートマップ（クリックでセクター→業種へドリルダウン）</span>
+        <span class="muted">対S&P500相対強度・平均スコア順</span>
+      </div>
+      <div id="sectorHeatmap" class="heatmap"></div>
+    </div>
+
+    <div class="grid grid-2-tables">
+      <div class="card">
+        <div class="card-title">
+          <span>本日の総合 TOP10</span>
+          <button class="btn" onclick="openRanking('01_overall_top100')">TOP100を見る →</button>
+        </div>
+        <div id="top10Table" class="table-wrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>指数外の隠れた成長株・新規発掘</span>
+          <button class="btn" onclick="openRanking('16_non_index_gems')">一覧を見る →</button>
+        </div>
+        <div id="discoveryTable" class="table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 11セクター・業種ドリルダウン -->
+  <section id="view-sectors" class="section-hidden">
+    <div class="card">
+      <div class="card-title">
+        <span id="sectorViewTitle">11セクター別一覧</span>
+        <div class="tag-list">
+          <button class="btn" id="resetSectorBtn" onclick="selectSector(null)">全セクターへ戻る</button>
+        </div>
+      </div>
+      <div id="sectorDrillContent"></div>
+    </div>
+  </section>
+
+  <!-- 3. 20種自動ランキング -->
+  <section id="view-rankings" class="section-hidden">
+    <div class="card">
+      <div class="card-title">
+        <span id="rankingTitle">自動抽出ランキング</span>
+        <span id="rankingCountBadge" class="pill primary"></span>
+      </div>
+      <div id="rankingChips" class="rank-chips"></div>
+      <div id="rankingCondition" class="alert-box alert-info"></div>
+      <div class="filters">
+        <select id="rankSectorFilter"><option value="">全セクター</option></select>
+        <select id="rankTimingFilter">
+          <option value="">タイミング条件なし</option>
+          <option value="no_warn">購入タイミング警告を除外</option>
+        </select>
+        <select id="rankRiskFilter">
+          <option value="">リスク条件なし</option>
+          <option value="safe">低リスクのみ (Lv.1-2)</option>
+        </select>
+      </div>
+      <div id="rankingTableWrap" class="table-wrap"></div>
+    </div>
+  </section>
+
+  <!-- 4. 全分析銘柄一覧 -->
+  <section id="view-all" class="section-hidden">
+    <div class="card">
+      <div class="card-title">
+        <span>分析済み銘柄一覧（検索・絞り込み・並べ替え）</span>
+        <span id="allCountBadge" class="pill primary"></span>
+      </div>
+      <div class="filters">
+        <input id="allSearch" type="text" placeholder="ティッカー・企業名・業種で絞込">
+        <select id="allSector"><option value="">全セクター</option></select>
+        <select id="allIndustry"><option value="">全業種プロファイル</option></select>
+        <select id="allGrade">
+          <option value="">全ランク</option>
+          <option value="SS">SS (95-100)</option>
+          <option value="S">S (90-94)</option>
+          <option value="A">A (80-89)</option>
+          <option value="B">B (70-79)</option>
+          <option value="C">C (60-69)</option>
+          <option value="D">D (59以下)</option>
+        </select>
+        <select id="allIndex">
+          <option value="">指数すべて</option>
+          <option value="sp500">S&amp;P500採用</option>
+          <option value="ndx100">NASDAQ100採用</option>
+          <option value="non_index">指数外のみ</option>
+        </select>
+        <select id="allSort">
+          <option value="total">総合スコア順</option>
+          <option value="funda">ファンダスコア順</option>
+          <option value="tech">テクニカルスコア順</option>
+          <option value="tenbagger">テンバガースコア順</option>
+          <option value="upside">理論株価上昇余地順</option>
+          <option value="rev_growth">売上成長率順</option>
+          <option value="mcap">時価総額順</option>
+        </select>
+      </div>
+      <div id="allTableWrap" class="table-wrap"></div>
+    </div>
+  </section>
+
+  <!-- 5. お気に入り -->
+  <section id="view-favorites" class="section-hidden">
+    <div class="card">
+      <div class="card-title"><span>お気に入り銘柄（ブラウザ保存）</span></div>
+      <div id="favTableWrap" class="table-wrap"></div>
+    </div>
+  </section>
+
+  <!-- 6. 複数銘柄比較 -->
+  <section id="view-compare" class="section-hidden">
+    <div class="card">
+      <div class="card-title">
+        <span>複数銘柄比較（最大5銘柄）</span>
+        <button class="btn" onclick="clearCompare()">比較リストをクリア</button>
+      </div>
+      <div id="compareContent"></div>
+    </div>
+  </section>
+
+  <!-- 7. データソース・更新状況 -->
+  <section id="view-system" class="section-hidden">
+    <div class="card">
+      <div class="card-title"><span>データ取得元・更新状況・無料枠クォータ管理</span></div>
+      <div id="systemContent"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 個別銘柄詳細モーダル -->
+<div id="detailModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div id="modalHeaderLeft"></div>
+      <div class="tag-list">
+        <button id="modalFavBtn" class="btn">★ お気に入り</button>
+        <button id="modalCompareBtn" class="btn">＋ 比較に追加</button>
+        <button class="btn primary" onclick="closeModal()">閉じる ✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ビルド時に最新実データが埋め込まれます（HTTP配信時は /data/latest.json も自動対応）
+let APP_DATA = /*__FUNDALENS_DATA__*/null;
+
+const STATE = {
+  view: 'overview',
+  selectedSector: null,
+  selectedIndustry: null,
+  activeRanking: '01_overall_top100',
+  favorites: JSON.parse(localStorage.getItem('fl_favorites') || '[]'),
+  compare: JSON.parse(localStorage.getItem('fl_compare') || '[]'),
+  stockMap: {},
+  currentDetail: null,
+};
+
+// ユーティリティ
+const fmtNum = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v)) ? '未取得' : Number(v).toLocaleString('ja-JP', { maximumFractionDigits: d, minimumFractionDigits: d });
+const fmtPct = (v, isRatio = false, signed = true) => {
+  if (v === null || v === undefined || Number.isNaN(v)) return '未取得';
+  const n = isRatio ? v * 100 : v;
+  const s = (signed && n > 0) ? '+' : '';
+  return `${s}${n.toFixed(1)}%`;
+};
+const fmtMoney = (v) => {
+  if (v === null || v === undefined || Number.isNaN(v)) return '未取得';
+  const abs = Math.abs(v);
+  const sign = v < 0 ? '-' : '';
+  if (abs >= 1e12) return `${sign}$${(abs / 1e12).toFixed(2)}T`;
+  if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(2)}B`;
+  if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(1)}M`;
+  return `${sign}$${abs.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+};
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const clsSign = (v) => (v === null || v === undefined) ? '' : (v > 0 ? 'up' : (v < 0 ? 'down' : ''));
+
+async function boot() {
+  initTheme();
+  if (!APP_DATA) {
+    try {
+      const r = await fetch('./data.json');
+      if (r.ok) APP_DATA = await r.json();
+    } catch (e) {}
+  }
+  if (!APP_DATA) {
+    document.querySelector('main').innerHTML = '<div class="card"><h3>データ未生成</h3><p>まず <code>py build.py</code> を実行して最新の市場データを取得してください。</p></div>';
+    return;
+  }
+  rebuildStockMap();
+  populateFilterOptions();
+  bindEvents();
+  updateBadgesUI();
+  renderAllViews();
+}
+
+function rebuildStockMap() {
+  STATE.stockMap = {};
+  (APP_DATA.stocks || []).forEach(s => { STATE.stockMap[s.ticker] = s; });
+}
+
+function initTheme() {
+  const saved = localStorage.getItem('fl_theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeToggle');
+  btn.textContent = saved === 'dark' ? '☀️ ライト' : '🌙 ダーク';
+  btn.onclick = () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('fl_theme', next);
+    btn.textContent = next === 'dark' ? '☀️ ライト' : '🌙 ダーク';
+  };
+}
+
+function populateFilterOptions() {
+  const sectors = (APP_DATA.sectors || []).map(s => s.sector_ja);
+  const inds = [...new Set((APP_DATA.stocks || []).map(s => s.profile.industry_profile))].sort();
+  ['rankSectorFilter', 'allSector'].forEach(id => {
+    const el = document.getElementById(id);
+    el.innerHTML = '<option value="">全セクター</option>' + sectors.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  });
+  const indEl = document.getElementById('allIndustry');
+  indEl.innerHTML = '<option value="">全業種プロファイル</option>' + inds.map(i => `<option value="${esc(i)}">${esc(i)}</option>`).join('');
+}
+
+function bindEvents() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => switchView(btn.dataset.view);
+  });
+  document.getElementById('compareTopBtn').onclick = () => switchView('compare');
+
+  ['rankSectorFilter', 'rankTimingFilter', 'rankRiskFilter'].forEach(id => {
+    document.getElementById(id).onchange = () => renderRankingsView();
+  });
+  ['allSearch', 'allSector', 'allIndustry', 'allGrade', 'allIndex', 'allSort'].forEach(id => {
+    document.getElementById(id).oninput = () => renderAllStocksTable();
+    document.getElementById(id).onchange = () => renderAllStocksTable();
+  });
+
+  // グローバル検索（分析済み＋全米国上場ディレクトリ）
+  const gs = document.getElementById('globalSearch');
+  const dd = document.getElementById('searchDropdown');
+  gs.oninput = () => {
+    const q = gs.value.trim().toUpperCase();
+    if (!q) { dd.classList.remove('open'); return; }
+    const analyzedMatches = (APP_DATA.stocks || []).filter(s =>
+      s.ticker.includes(q) || (s.profile.name || '').toUpperCase().includes(q)
+    ).slice(0, 8);
+    const dirMatches = (APP_DATA.universe_directory || []).filter(d =>
+      !STATE.stockMap[d.t] && (d.t.includes(q) || d.n.toUpperCase().includes(q))
+    ).slice(0, 6);
+
+    let html = analyzedMatches.map(s => `
+      <div class="search-item" onclick="openDetail('${esc(s.ticker)}'); document.getElementById('searchDropdown').classList.remove('open');">
+        <div><strong>${esc(s.ticker)}</strong> <span class="muted">${esc(s.profile.name)}</span></div>
+        <div><span class="grade grade-${s.scores.grade}">${s.scores.grade}</span> <strong>${s.scores.total}</strong></div>
+      </div>
+    `).join('');
+
+    if (dirMatches.length) {
+      html += `<div style="padding:5px 12px;font-size:11px;background:var(--surface-2);color:var(--text-muted)">米国上場ユニバース（未分析・ライブ分析可）</div>`;
+      html += dirMatches.map(d => `
+        <div class="search-item" onclick="runLiveAnalyze('${esc(d.t)}')">
+          <div><strong>${esc(d.t)}</strong> <span class="muted">${esc(d.n)} (${esc(d.e)})</span></div>
+          <span class="pill primary">ライブ分析</span>
+        </div>
+      `).join('');
+    }
+    if (!html) {
+      html = `<div class="search-item" onclick="runLiveAnalyze('${esc(q)}')">
+        <span>"${esc(q)}" をライブ取得して分析する（server.py 起動時）</span>
+        <span class="pill primary">検索実行</span>
+      </div>`;
+    }
+    dd.innerHTML = html;
+    dd.classList.add('open');
+  };
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) dd.classList.remove('open');
+  });
+}
+
+async function runLiveAnalyze(ticker) {
+  document.getElementById('searchDropdown').classList.remove('open');
+  if (STATE.stockMap[ticker]) { openDetail(ticker); return; }
+  if (location.protocol === 'file:') {
+    alert(`${ticker} は今回のバッチ対象外です。server.py を起動して http://127.0.0.1:8080 から開くと、任意の米国上場銘柄をオンデマンドでライブ分析できます。`);
+    return;
+  }
+  const body = document.getElementById('modalBody');
+  document.getElementById('modalHeaderLeft').innerHTML = `<div><h2 style="margin:0">${esc(ticker)} をライブ取得中...</h2><div class="muted">SEC EDGAR・Yahoo Finance から実データを取得しています（数秒かかります）</div></div>`;
+  body.innerHTML = '<div class="alert-box alert-info">最新の財務諸表・株価履歴を取得・採点中です...</div>';
+  document.getElementById('detailModal').classList.add('open');
+  try {
+    const resp = await fetch(`/api/analyze?ticker=${encodeURIComponent(ticker)}`);
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) throw new Error(data.error || '取得失敗');
+    APP_DATA.stocks.push(data.stock);
+    STATE.stockMap[data.stock.ticker] = data.stock;
+    openDetail(data.stock.ticker);
+    renderAllStocksTable();
+  } catch (err) {
+    body.innerHTML = `<div class="alert-box alert-danger">ライブ分析エラー: ${esc(err.message)}<br>（静的ページで閲覧中の場合は、ローカルで <code>py server.py</code> を起動するとオンデマンド分析が有効になります）</div>`;
+  }
+}
+
+function switchView(view) {
+  STATE.view = view;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  ['overview', 'sectors', 'rankings', 'all', 'favorites', 'compare', 'system'].forEach(v => {
+    document.getElementById('view-' + v).classList.toggle('section-hidden', v !== view);
+  });
+  updateBreadcrumb();
+  if (view === 'sectors') renderSectorView();
+  if (view === 'rankings') renderRankingsView();
+  if (view === 'all') renderAllStocksTable();
+  if (view === 'favorites') renderFavoritesView();
+  if (view === 'compare') renderCompareView();
+  if (view === 'system') renderSystemView();
+}
+
+function updateBreadcrumb() {
+  const bc = document.getElementById('breadcrumb');
+  const parts = [`<span class="link" onclick="switchView('overview')">米国市場</span>`];
+  if (STATE.view === 'sectors') {
+    parts.push(`<span class="link" onclick="selectSector(null)">11セクター</span>`);
+    if (STATE.selectedSector) parts.push(`<span class="link" onclick="selectIndustry(null)">${esc(STATE.selectedSector)}</span>`);
+    if (STATE.selectedIndustry) parts.push(`<span>${esc(STATE.selectedIndustry)}</span>`);
+  } else if (STATE.view === 'rankings') {
+    parts.push(`<span>20種ランキング</span>`);
+  } else if (STATE.view === 'all') {
+    parts.push(`<span>銘柄一覧</span>`);
+  } else if (STATE.view === 'favorites') {
+    parts.push(`<span>お気に入り</span>`);
+  } else if (STATE.view === 'compare') {
+    parts.push(`<span>複数銘柄比較</span>`);
+  } else if (STATE.view === 'system') {
+    parts.push(`<span>システム・更新状況</span>`);
+  }
+  bc.innerHTML = parts.join(' › ');
+}
+
+function updateBadgesUI() {
+  document.getElementById('favCount').textContent = STATE.favorites.length;
+  document.getElementById('compareCount').textContent = STATE.compare.length;
+  const meta = APP_DATA.meta || {};
+  document.getElementById('metaSubtitle').textContent =
+    `対象営業日: ${meta.trade_date || '-'} | 最終更新: ${meta.updated_at_jst || '-'} | 市場ユニバース: ${(meta.universe_stats?.active_equities || 0).toLocaleString()}銘柄 / 詳細分析: ${meta.analyzed_count || 0}銘柄`;
+}
+
+function renderAllViews() {
+  renderOverview();
+  renderSectorView();
+  renderRankingsView();
+  renderAllStocksTable();
+  renderFavoritesView();
+  renderCompareView();
+  renderSystemView();
+}
+
+/* =========================================================
+   1. 米国市場トップ
+========================================================= */
+function renderOverview() {
+  const meta = APP_DATA.meta || {};
+  const macro = meta.macro || {};
+  const bench = meta.market_benchmark || {};
+
+  document.getElementById('updateBadges').innerHTML = `
+    <span class="pill">最終更新: ${esc(meta.updated_at_jst || '-')}</span>
+    <span class="pill">NY時刻: ${esc(meta.updated_at_ny || '-')}</span>
+    <span class="pill primary">分析済: ${meta.analyzed_count || 0} / 全上場 ${(meta.universe_stats?.active_equities || 0).toLocaleString()}</span>
+    ${meta.fallback_used ? '<span class="pill warn">前回正常データ維持モード</span>' : '<span class="pill free">実データ正常更新</span>'}
+  `;
+
+  const macroCards = [
+    { label: 'S&P500 ETF (SPY)', val: bench.close ? `$${fmtNum(bench.close)}` : '未取得', sub: `${fmtPct(bench.day_change_pct, false)} (${bench.date || '-'})`, cls: clsSign(bench.day_change_pct) },
+    { label: '米国10年債利回り (FRED)', val: macro.DGS10 ? `${fmtNum(macro.DGS10.value)}%` : '未取得', sub: `WACC無リスク金利基準 (${macro.DGS10?.obs_date || '-'})`, cls: '' },
+    { label: 'FF金利 (FRED)', val: macro.FEDFUNDS ? `${fmtNum(macro.FEDFUNDS.value)}%` : '未取得', sub: `観測日 ${macro.FEDFUNDS?.obs_date || '-'}`, cls: '' },
+    { label: '10Y-2Y 利回り差', val: macro.T10Y2Y ? `${fmtNum(macro.T10Y2Y.value)}%` : '未取得', sub: macro.T10Y2Y ? (macro.T10Y2Y.value < 0 ? '逆イールド警戒' : '順イールド') : 'データ未取得（評価保留）', cls: macro.T10Y2Y ? clsSign(macro.T10Y2Y.value) : '' },
+    { label: 'VIX 恐怖指数 (FRED)', val: macro.VIXCLS ? fmtNum(macro.VIXCLS.value) : '未取得', sub: macro.VIXCLS ? (macro.VIXCLS.value >= 25 ? 'ボラティリティ高' : '平常レンジ') : 'データ未取得', cls: macro.VIXCLS ? (macro.VIXCLS.value >= 25 ? 'down' : 'up') : '' },
+    { label: 'ハイイールド債スプレッド', val: macro.BAMLH0A0HYM2 ? `${fmtNum(macro.BAMLH0A0HYM2.value)}%` : '未取得', sub: `信用リスク指標 (${macro.BAMLH0A0HYM2?.obs_date || '-'})`, cls: '' },
+  ];
+  document.getElementById('macroGrid').innerHTML = macroCards.map(c => `
+    <div class="kpi-box">
+      <div class="kpi-label">${esc(c.label)}</div>
+      <div class="kpi-val mono ${c.cls}">${esc(c.val)}</div>
+      <div class="kpi-sub">${esc(c.sub)}</div>
+    </div>
+  `).join('');
+
+  // ハイライト6カード
+  const r = APP_DATA.rankings || {};
+  const top1 = r['01_overall_top100']?.items?.[0];
+  const disc1 = r['16_non_index_gems']?.items?.[0] || r['17_new_discoveries']?.items?.[0];
+  const surge1 = r['19_score_surge']?.items?.[0];
+  const earn1 = r['06_good_earnings']?.items?.[0];
+  const holdCnt = r['11_funda_plus_tech']?.count || 0;
+  const riskCnt = r['20_risk_alert']?.count || 0;
+
+  const hl = [
+    { title: '本日の注目銘柄 (総合1位)', item: top1, rid: '01_overall_top100', sub: top1 ? `総合${top1.total_score}点 (${top1.grade}) / ${top1.industry_profile}` : '該当なし' },
+    { title: '指数外・新規発掘トップ', item: disc1, rid: '16_non_index_gems', sub: disc1 ? `${disc1.reason}` : '該当なし' },
+    { title: 'ランキング・スコア急上昇', item: surge1, rid: '19_score_surge', sub: surge1 ? `${surge1.reason}` : '該当なし' },
+    { title: '好決算トップ銘柄', item: earn1, rid: '06_good_earnings', sub: earn1 ? `${earn1.reason}` : '該当なし' },
+    { title: '保有候補 (ファンダ優良＋テク良好)', customVal: `${holdCnt}銘柄`, rid: '11_funda_plus_tech', sub: 'ファンダ55+ かつ 50日線上向き＆警告なし' },
+    { title: 'リスク警告銘柄 (Lv.3以上)', customVal: `${riskCnt}銘柄`, rid: '20_risk_alert', sub: '財務・希薄化・下方修正の警戒指標が点灯', warn: riskCnt > 0 },
+  ];
+  document.getElementById('highlightCards').innerHTML = hl.map(h => `
+    <div class="card" style="margin-bottom:12px; cursor:pointer" onclick="${h.item ? `openDetail('${esc(h.item.ticker)}')` : `openRanking('${h.rid}')`}">
+      <div class="kpi-label">${esc(h.title)}</div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;margin:4px 0">
+        <div class="kpi-val ${h.warn ? 'down' : ''}">${h.item ? esc(h.item.ticker) : esc(h.customVal)}</div>
+        ${h.item ? `<span class="grade grade-${h.item.grade}">${h.item.grade}</span>` : `<span class="pill ${h.warn ? 'danger' : 'free'}">一覧へ →</span>`}
+      </div>
+      <div class="kpi-sub">${esc(h.item ? h.item.name + ' — ' + h.sub : h.sub)}</div>
+    </div>
+  `).join('');
+
+  // セクターヒートマップ
+  document.getElementById('sectorHeatmap').innerHTML = (APP_DATA.sectors || []).map(s => {
+    const rs = s.avg_rs_pct || 0;
+    const bg = rs >= 4 ? 'var(--up-bg)' : (rs <= -4 ? 'var(--down-bg)' : 'var(--surface-2)');
+    const borderCol = rs >= 4 ? 'var(--up)' : (rs <= -4 ? 'var(--down)' : 'var(--border)');
+    return `
+      <div class="heat-cell" style="background:${bg}; border-color:${borderCol}" onclick="drillToSector('${esc(s.sector_ja)}')">
+        <div class="heat-sec">
+          <span>${esc(s.sector_ja)}</span>
+          <span class="${clsSign(rs)} mono">RS ${fmtPct(rs, false)}</span>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted)">${s.count}銘柄 | 代表: <strong>${esc(s.top_ticker || '-')}</strong> (${s.top_score ?? '-'})</div>
+        <div class="heat-metrics mono">
+          <span>平均総合: <strong>${s.avg_total_score}</strong></span>
+          <span class="${clsSign(s.avg_day_change_pct)}">日次 ${fmtPct(s.avg_day_change_pct, false)}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('top10Table').innerHTML = renderCompactRankTable((r['01_overall_top100']?.items || []).slice(0, 10));
+  document.getElementById('discoveryTable').innerHTML = renderCompactRankTable((r['16_non_index_gems']?.items || []).slice(0, 10));
+}
+
+function renderCompactRankTable(items) {
+  if (!items.length) return '<div class="muted">該当銘柄がありません。</div>';
+  return `<table>
+    <thead><tr><th>#</th><th>銘柄</th><th>総合</th><th>F / T</th><th>株価</th><th>状態</th></tr></thead>
+    <tbody>
+      ${items.map(it => `
+        <tr class="stock-row" onclick="openDetail('${esc(it.ticker)}')">
+          <td class="mono">${it.rank}</td>
+          <td>
+            <div class="ticker-cell">${esc(it.ticker)} ${it.is_new_entry ? '<span class="pill new">NEW</span>' : ''}</div>
+            <div class="name-cell">${esc(it.name)}</div>
+          </td>
+          <td class="mono"><span class="grade grade-${it.grade}">${it.grade}</span> <strong>${it.total_score}</strong></td>
+          <td class="mono muted">${it.funda_score} / ${it.tech_score}</td>
+          <td class="mono">$${fmtNum(it.price)}<div class="${clsSign(it.day_change_pct)}" style="font-size:11px">${fmtPct(it.day_change_pct, false)}</div></td>
+          <td>${it.timing_warning ? '<span class="pill warn">⚠ 購入タイミング警戒</span>' : '<span class="pill free">良好/中立</span>'}</td>
+        </tr>
+      `).join('')}
+    </tbody>
+  </table>`;
+}
+
+/* =========================================================
+   2. 11セクター → 業種 → 銘柄一覧 ドリルダウン
+========================================================= */
+function drillToSector(sectorJa) {
+  STATE.selectedSector = sectorJa;
+  STATE.selectedIndustry = null;
+  switchView('sectors');
+}
+function selectSector(sectorJa) {
+  STATE.selectedSector = sectorJa;
+  STATE.selectedIndustry = null;
+  updateBreadcrumb();
+  renderSectorView();
+}
+function selectIndustry(ind) {
+  STATE.selectedIndustry = ind;
+  updateBreadcrumb();
+  renderSectorView();
+}
+
+function renderSectorView() {
+  const wrap = document.getElementById('sectorDrillContent');
+  const title = document.getElementById('sectorViewTitle');
+  const resetBtn = document.getElementById('resetSectorBtn');
+
+  if (!STATE.selectedSector) {
+    title.textContent = '11セクター一覧（クリックで業種・銘柄へ）';
+    resetBtn.style.display = 'none';
+    wrap.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>セクター</th><th>分析銘柄数</th><th>平均総合点</th><th>平均ファンダ</th><th>平均テクニカル</th><th>平均RS(対SPY)</th><th>平均日次騰落</th><th>トップ銘柄</th></tr></thead>
+      <tbody>
+        ${(APP_DATA.sectors || []).map(s => `
+          <tr class="stock-row" onclick="selectSector('${esc(s.sector_ja)}')">
+            <td><strong>${esc(s.sector_ja)}</strong></td>
+            <td class="mono">${s.count}</td>
+            <td class="mono"><strong>${s.avg_total_score}</strong></td>
+            <td class="mono">${s.avg_funda_score} / 80</td>
+            <td class="mono">${s.avg_tech_score} / 20</td>
+            <td class="mono ${clsSign(s.avg_rs_pct)}">${fmtPct(s.avg_rs_pct, false)}</td>
+            <td class="mono ${clsSign(s.avg_day_change_pct)}">${fmtPct(s.avg_day_change_pct, false)}</td>
+            <td><strong>${esc(s.top_ticker || '-')}</strong> (${s.top_score ?? '-'})</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table></div>`;
+    return;
+  }
+
+  resetBtn.style.display = 'inline-flex';
+  const secStocks = (APP_DATA.stocks || []).filter(s => s.profile.sector_ja === STATE.selectedSector);
+  const byInd = {};
+  secStocks.forEach(s => {
+    const ind = s.profile.industry_profile || '一般標準';
+    (byInd[ind] = byInd[ind] || []).push(s);
+  });
+
+  if (!STATE.selectedIndustry) {
+    title.textContent = `${STATE.selectedSector} › 業種プロファイル別一覧 (${secStocks.length}銘柄)`;
+    const indCards = Object.entries(byInd).sort((a, b) => b[1].length - a[1].length).map(([ind, arr]) => {
+      const avg = (arr.reduce((sum, x) => sum + x.scores.total, 0) / arr.length).toFixed(1);
+      const top = arr.slice().sort((a, b) => b.scores.total - a.scores.total)[0];
+      return `
+        <div class="kpi-box" style="cursor:pointer" onclick="selectIndustry('${esc(ind)}')">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>${esc(ind)}</strong>
+            <span class="pill primary">${arr.length}銘柄</span>
+          </div>
+          <div style="margin-top:6px;font-size:12px">平均総合スコア: <strong>${avg}</strong> / トップ: <strong>${esc(top.ticker)}</strong> (${top.scores.total})</div>
+        </div>
+      `;
+    }).join('');
+    wrap.innerHTML = `<div class="grid grid-3" style="margin-bottom:14px">${indCards}</div>` + renderFullStockTable(secStocks);
+  } else {
+    const indStocks = byInd[STATE.selectedIndustry] || [];
+    title.textContent = `${STATE.selectedSector} › ${STATE.selectedIndustry} (${indStocks.length}銘柄)`;
+    wrap.innerHTML = `<div style="margin-bottom:10px"><button class="btn" onclick="selectIndustry(null)">← ${esc(STATE.selectedSector)} の業種一覧へ戻る</button></div>` + renderFullStockTable(indStocks);
+  }
+}
+
+/* =========================================================
+   3. 20種類自動ランキング
+========================================================= */
+function openRanking(rid) {
+  STATE.activeRanking = rid;
+  switchView('rankings');
+}
+
+function renderRankingsView() {
+  const rankings = APP_DATA.rankings || {};
+  const keys = Object.keys(rankings).sort();
+  if (!rankings[STATE.activeRanking] && keys.length) STATE.activeRanking = keys[0];
+
+  document.getElementById('rankingChips').innerHTML = keys.map(k => {
+    const rk = rankings[k];
+    return `<button class="chip ${k === STATE.activeRanking ? 'active' : ''}" onclick="STATE.activeRanking='${k}'; renderRankingsView();">${esc(rk.title)} (${rk.count})</button>`;
+  }).join('');
+
+  const cur = rankings[STATE.activeRanking];
+  if (!cur) return;
+
+  document.getElementById('rankingTitle').textContent = cur.title;
+  document.getElementById('rankingCondition').innerHTML = `<strong>抽出条件：</strong>${esc(cur.condition)}`;
+
+  const secF = document.getElementById('rankSectorFilter').value;
+  const timF = document.getElementById('rankTimingFilter').value;
+  const riskF = document.getElementById('rankRiskFilter').value;
+
+  const items = (cur.items || []).filter(it => {
+    if (secF && it.sector_ja !== secF) return false;
+    if (timF === 'no_warn' && it.timing_warning) return false;
+    if (riskF === 'safe' && it.risk_level > 2) return false;
+    return true;
+  });
+  document.getElementById('rankingCountBadge').textContent = `${items.length} 銘柄`;
+
+  if (!items.length) {
+    const extraHint = (STATE.activeRanking === '17_new_discoveries' || STATE.activeRanking === '18_new_rank_in')
+      ? '<br><span style="font-size:11.5px">※初回基準ビルドのため前営業日データがなく0件となっています。次営業日の自動更新から新規発掘・新規ランクインが自動抽出されます。</span>'
+      : '';
+    document.getElementById('rankingTableWrap').innerHTML = `<div class="muted" style="padding:12px">現在の条件に該当する銘柄はありません。${extraHint}</div>`;
+    return;
+  }
+
+  document.getElementById('rankingTableWrap').innerHTML = `<table>
+    <thead>
+      <tr>
+        <th>順位</th><th>変動</th><th>銘柄</th><th>セクター / 業種</th>
+        <th>総合点</th><th>ファンダ / テクニカル</th><th>購入タイミング</th>
+        <th>株価 (前日比)</th><th>リスク</th><th>充足率</th><th>評価理由</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${items.map(it => {
+        const deltaHtml = it.is_new_entry ? '<span class="pill new">NEW</span>'
+          : (it.rank_delta > 0 ? `<span class="up mono">▲${it.rank_delta}</span>`
+          : (it.rank_delta < 0 ? `<span class="down mono">▼${Math.abs(it.rank_delta)}</span>`
+          : `<span class="muted">${it.prev_rank ? '→' : '初回'}</span>`));
+        const scoreD = it.score_delta_1d !== null && it.score_delta_1d !== undefined
+          ? `<div class="${clsSign(it.score_delta_1d)} mono" style="font-size:10.5px">(${it.score_delta_1d > 0 ? '+' : ''}${it.score_delta_1d})</div>` : '';
+        const isFav = STATE.favorites.includes(it.ticker);
+        const isCmp = STATE.compare.includes(it.ticker);
+        return `<tr class="stock-row" onclick="openDetail('${esc(it.ticker)}')">
+          <td class="mono"><strong>${it.rank}</strong></td>
+          <td>${deltaHtml}</td>
+          <td>
+            <div class="ticker-cell">${esc(it.ticker)}</div>
+            <div class="name-cell">${esc(it.name)}</div>
+          </td>
+          <td><div>${esc(it.sector_ja)}</div><div class="muted">${esc(it.industry_profile)}</div></td>
+          <td class="mono"><span class="grade grade-${it.grade}">${it.grade}</span> <strong>${it.total_score}</strong>${scoreD}</td>
+          <td class="mono">${it.funda_score}/80 <span class="muted">/</span> ${it.tech_score}/20</td>
+          <td>${it.timing_warning ? '<span class="pill warn">⚠ 購入タイミング警戒</span>' : '<span class="pill free">良好/中立</span>'}</td>
+          <td class="mono">$${fmtNum(it.price)}<div class="${clsSign(it.day_change_pct)}" style="font-size:11px">${fmtPct(it.day_change_pct, false)}</div></td>
+          <td><span class="risk-badge risk-${it.risk_level}">Lv.${it.risk_level}</span></td>
+          <td class="mono muted">${it.coverage_pct}%</td>
+          <td style="font-size:11.5px;max-width:260px">${esc(it.reason)}</td>
+          <td onclick="event.stopPropagation()">
+            <button class="star-btn ${isFav ? 'fav' : ''}" onclick="toggleFav('${esc(it.ticker)}')" title="お気に入り">★</button>
+            <input type="checkbox" ${isCmp ? 'checked' : ''} onchange="toggleCompare('${esc(it.ticker)}')" title="比較に追加">
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+}
+
+/* =========================================================
+   4. 全分析銘柄一覧テーブル（汎用）
+========================================================= */
+function renderFullStockTable(stocks) {
+  if (!stocks.length) return '<div class="muted" style="padding:12px">条件に一致する銘柄がありません。</div>';
+  return `<table>
+    <thead>
+      <tr>
+        <th>銘柄</th><th>セクター / 業種</th><th>時価総額</th><th>総合</th>
+        <th>ファンダ(80)</th><th>テクニカル(20)</th><th>タイミング</th>
+        <th>売上YoY</th><th>理論株価余地</th><th>テンバガー</th><th>リスク</th><th>充足率</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${stocks.map(s => {
+        const isFav = STATE.favorites.includes(s.ticker);
+        const isCmp = STATE.compare.includes(s.ticker);
+        const up = s.valuation?.available ? s.valuation.upside_pct : null;
+        return `<tr class="stock-row" onclick="openDetail('${esc(s.ticker)}')">
+          <td>
+            <div class="ticker-cell">${esc(s.ticker)} ${s.discovery?.is_new_discovery ? '<span class="pill new">NEW</span>' : ''} ${!s.profile.is_index_member ? '<span class="pill">指数外</span>' : ''}</div>
+            <div class="name-cell">${esc(s.profile.name)}</div>
+          </td>
+          <td><div>${esc(s.profile.sector_ja)}</div><div class="muted">${esc(s.profile.industry_profile)}</div></td>
+          <td class="mono">${fmtMoney(s.profile.market_cap)}</td>
+          <td class="mono"><span class="grade grade-${s.scores.grade}">${s.scores.grade}</span> <strong>${s.scores.total}</strong></td>
+          <td class="mono">${s.scores.fundamental}</td>
+          <td class="mono">${s.scores.technical}</td>
+          <td>${s.timing.warning ? '<span class="pill warn">⚠ 購入タイミング警戒</span>' : '<span class="pill free">良好/中立</span>'}</td>
+          <td class="mono ${clsSign(s.metrics.revenue_q_yoy)}">${fmtPct(s.metrics.revenue_q_yoy, true)}</td>
+          <td class="mono ${clsSign(up)}">${up !== null ? fmtPct(up, false) : '保留'}</td>
+          <td class="mono">${s.tenbagger.score}</td>
+          <td><span class="risk-badge risk-${s.risk.level}">Lv.${s.risk.level}</span></td>
+          <td class="mono muted">${s.data_quality.coverage_pct}%</td>
+          <td onclick="event.stopPropagation()">
+            <button class="star-btn ${isFav ? 'fav' : ''}" onclick="toggleFav('${esc(s.ticker)}')">★</button>
+            <input type="checkbox" ${isCmp ? 'checked' : ''} onchange="toggleCompare('${esc(s.ticker)}')">
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+}
+
+function renderAllStocksTable() {
+  const q = (document.getElementById('allSearch').value || '').trim().toUpperCase();
+  const sec = document.getElementById('allSector').value;
+  const ind = document.getElementById('allIndustry').value;
+  const gr = document.getElementById('allGrade').value;
+  const idx = document.getElementById('allIndex').value;
+  const sortBy = document.getElementById('allSort').value;
+
+  let list = (APP_DATA.stocks || []).filter(s => {
+    if (q && !s.ticker.includes(q) && !(s.profile.name || '').toUpperCase().includes(q) && !(s.profile.industry_profile || '').toUpperCase().includes(q)) return false;
+    if (sec && s.profile.sector_ja !== sec) return false;
+    if (ind && s.profile.industry_profile !== ind) return false;
+    if (gr && s.scores.grade !== gr) return false;
+    if (idx === 'sp500' && !s.profile.is_sp500) return false;
+    if (idx === 'ndx100' && !s.profile.is_ndx100) return false;
+    if (idx === 'non_index' && s.profile.is_index_member) return false;
+    return true;
+  });
+
+  const sorters = {
+    total: s => s.scores.total,
+    funda: s => s.scores.fundamental,
+    tech: s => s.scores.technical,
+    tenbagger: s => s.tenbagger.score,
+    upside: s => s.valuation?.available ? (s.valuation.upside_pct ?? -999) : -999,
+    rev_growth: s => s.metrics.revenue_q_yoy ?? -999,
+    mcap: s => s.profile.market_cap ?? 0,
+  };
+  list.sort((a, b) => (sorters[sortBy](b) - sorters[sortBy](a)));
+  document.getElementById('allCountBadge').textContent = `${list.length} 銘柄`;
+  document.getElementById('allTableWrap').innerHTML = renderFullStockTable(list);
+}
+
+/* =========================================================
+   5. お気に入り & 6. 複数銘柄比較
+========================================================= */
+function toggleFav(ticker) {
+  const i = STATE.favorites.indexOf(ticker);
+  if (i >= 0) STATE.favorites.splice(i, 1);
+  else STATE.favorites.push(ticker);
+  localStorage.setItem('fl_favorites', JSON.stringify(STATE.favorites));
+  updateBadgesUI();
+  renderAllViews();
+  if (STATE.currentDetail === ticker) updateModalButtons(ticker);
+}
+
+function toggleCompare(ticker) {
+  const i = STATE.compare.indexOf(ticker);
+  if (i >= 0) STATE.compare.splice(i, 1);
+  else {
+    if (STATE.compare.length >= 5) { alert('同時比較は最大5銘柄までです。'); return; }
+    STATE.compare.push(ticker);
+  }
+  localStorage.setItem('fl_compare', JSON.stringify(STATE.compare));
+  updateBadgesUI();
+  renderAllViews();
+  if (STATE.currentDetail === ticker) updateModalButtons(ticker);
+}
+
+function clearCompare() {
+  STATE.compare = [];
+  localStorage.setItem('fl_compare', '[]');
+  updateBadgesUI();
+  renderAllViews();
+}
+
+function renderFavoritesView() {
+  const list = STATE.favorites.map(t => STATE.stockMap[t]).filter(Boolean);
+  document.getElementById('favTableWrap').innerHTML = list.length
+    ? renderFullStockTable(list)
+    : '<div class="muted" style="padding:12px">★ボタンから銘柄をお気に入り登録するとここに表示されます。</div>';
+}
+
+function renderCompareView() {
+  const list = STATE.compare.map(t => STATE.stockMap[t]).filter(Boolean);
+  const el = document.getElementById('compareContent');
+  if (!list.length) {
+    el.innerHTML = '<div class="muted" style="padding:12px">ランキングや一覧のチェックボックス、または詳細画面の「比較に追加」から最大5銘柄を選択してください。</div>';
+    return;
+  }
+  const rows = [
+    ['セクター / 業種', s => `${s.profile.sector_ja} / ${s.profile.industry_profile}`],
+    ['現在株価', s => `$${fmtNum(s.price.current)} (${fmtPct(s.price.day_change_pct, false)})`],
+    ['時価総額', s => fmtMoney(s.profile.market_cap)],
+    ['総合スコア / ランク', s => `${s.scores.total}点 (${s.scores.grade})`],
+    ['ファンダ評価 (80点)', s => `${s.scores.fundamental}点 (${s.scores.fundamental_grade})`],
+    ['テクニカル (20点)', s => `${s.scores.technical}点 (${s.timing.status})`],
+    ['データ充足率 / 信頼度', s => `${s.data_quality.coverage_pct}% (${s.data_quality.confidence})`],
+    ['直近四半期 売上YoY', s => fmtPct(s.metrics.revenue_q_yoy, true)],
+    ['3年売上CAGR', s => fmtPct(s.metrics.revenue_cagr_3y, true)],
+    ['粗利益率 / 営業利益率', s => `${fmtPct(s.metrics.gross_margin, true, false)} / ${fmtPct(s.metrics.op_margin, true, false)}`],
+    ['ROE / ROIC', s => `${fmtPct(s.metrics.roe, true, false)} / ${fmtPct(s.metrics.roic, true, false)}`],
+    ['FCFマージン', s => fmtPct(s.metrics.fcf_margin, true, false)],
+    ['予想PER / PEG / PSR', s => `${fmtNum(s.metrics.forward_pe,1)} / ${fmtNum(s.metrics.peg,2)} / ${fmtNum(s.metrics.psr,1)}`],
+    ['理論株価 (標準) / 余地', s => s.valuation.available ? `$${fmtNum(s.valuation.fair_value_base)} (${fmtPct(s.valuation.upside_pct, false)})` : '保留'],
+    ['テンバガースコア', s => `${s.tenbagger.score} / 100`],
+    ['財務リスク (5段階)', s => `Lv.${s.risk.level} (${s.risk.label})`],
+  ];
+  el.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>指標</th>${list.map(s => `<th><a href="javascript:openDetail('${esc(s.ticker)}')">${esc(s.ticker)}</a><div class="muted">${esc(s.profile.name)}</div></th>`).join('')}</tr></thead>
+    <tbody>
+      ${rows.map(([lbl, fn]) => `<tr><td><strong>${esc(lbl)}</strong></td>${list.map(s => `<td class="mono">${esc(fn(s))}</td>`).join('')}</tr>`).join('')}
+    </tbody>
+  </table></div>`;
+}
+
+/* =========================================================
+   7. システム・データソース・更新状況
+========================================================= */
+function renderSystemView() {
+  const m = APP_DATA.meta || {};
+  const ds = m.data_sources || {};
+  const q = m.api_quota_today || {};
+  const us = m.universe_stats || {};
+  const sync = m.universe_sync || {};
+
+  document.getElementById('systemContent').innerHTML = `
+    <div class="grid grid-4" style="margin-bottom:16px">
+      <div class="kpi-box"><div class="kpi-label">プラン</div><div class="kpi-val up">月額 0円</div><div class="kpi-sub">自動課金なし・無料枠ハード制限</div></div>
+      <div class="kpi-box"><div class="kpi-label">米国上場株式ユニバース</div><div class="kpi-val mono">${(us.active_equities || 0).toLocaleString()}</div><div class="kpi-sub">SEC紐付済: ${(us.sec_mapped_equities || 0).toLocaleString()} / ETF: ${(us.active_etfs || 0).toLocaleString()}</div></div>
+      <div class="kpi-box"><div class="kpi-label">今回詳細分析</div><div class="kpi-val mono">${m.analyzed_count || 0}銘柄</div><div class="kpi-sub">処理時間: ${m.elapsed_sec || 0}秒 / 失敗: ${m.failed_count || 0}</div></div>
+      <div class="kpi-box"><div class="kpi-label">上場異動検知</div><div class="kpi-val mono">+${sync.new_listings_count || 0} / -${sync.delisted_count || 0}</div><div class="kpi-sub">新規上場 / 上場廃止（自動同期）</div></div>
+    </div>
+
+    <h4>使用データソース（実測データのみ・捏造なし）</h4>
+    <ul>
+      <li><strong>財務諸表（主）:</strong> ${esc(ds.primary_financials)}</li>
+      <li><strong>上場ユニバース・指数:</strong> ${esc(ds.market_universe)}</li>
+      <li><strong>マクロ経済・無リスク金利:</strong> ${esc(ds.macro_rates)}</li>
+      <li><strong>株価・決算サプライズ・予想修正:</strong> ${esc(ds.prices_and_estimates)}</li>
+    </ul>
+
+    <h4>無料API枠 当日使用量（自動課金防止ハード上限）</h4>
+    <div class="table-wrap"><table>
+      <thead><tr><th>プロバイダー</th><th>当日使用数</th><th>安全ハード上限</th><th>残量</th><th>エラー数</th></tr></thead>
+      <tbody>
+        ${Object.entries(q).map(([k, v]) => `<tr><td><strong>${esc(k)}</strong></td><td class="mono">${v.used}</td><td class="mono">${v.daily_hard_cap}</td><td class="mono up">${v.remaining}</td><td class="mono">${v.errors}</td></tr>`).join('')}
+      </tbody>
+    </table></div>
+  `;
+}
+
+/* =========================================================
+   個別銘柄詳細分析モーダル
+========================================================= */
+function updateModalButtons(ticker) {
+  const favBtn = document.getElementById('modalFavBtn');
+  const cmpBtn = document.getElementById('modalCompareBtn');
+  favBtn.textContent = STATE.favorites.includes(ticker) ? '★ お気に入り済' : '☆ お気に入り';
+  cmpBtn.textContent = STATE.compare.includes(ticker) ? '✓ 比較中' : '＋ 比較に追加';
+  favBtn.onclick = () => toggleFav(ticker);
+  cmpBtn.onclick = () => toggleCompare(ticker);
+}
+
+function buildPriceSVG(chart) {
+  if (!chart || chart.length < 5) return '<div class="muted">チャートデータ不足</div>';
+  const w = 520, h = 170, pad = 24;
+  const vals = chart.flatMap(p => [p.c, p.s50].filter(v => v !== null && v !== undefined));
+  const minV = Math.min(...vals) * 0.98;
+  const maxV = Math.max(...vals) * 1.02;
+  const span = Math.max(0.01, maxV - minV);
+  const x = (i) => pad + (i / (chart.length - 1)) * (w - pad * 2);
+  const y = (v) => (h - pad) - ((v - minV) / span) * (h - pad * 2);
+
+  const linePrice = chart.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p.c).toFixed(1)}`).join(' ');
+  const s50Pts = chart.map((p, i) => p.s50 ? `${x(i).toFixed(1)},${y(p.s50).toFixed(1)}` : null).filter(Boolean);
+  const line50 = s50Pts.length ? 'M' + s50Pts.join(' L') : '';
+
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;background:var(--surface-2);border-radius:10px;border:1px solid var(--border)">
+    <text x="${pad}" y="15" font-size="10" fill="var(--text-muted)">終値(青) / 50日移動平均線(橙) | ${esc(chart[0].d)} 〜 ${esc(chart[chart.length-1].d)}</text>
+    <text x="${w-pad}" y="15" text-anchor="end" font-size="10" fill="var(--text-muted)">高値 $${maxV.toFixed(1)} / 安値 $${minV.toFixed(1)}</text>
+    <path d="${linePrice}" fill="none" stroke="#2563eb" stroke-width="2.2"/>
+    ${line50 ? `<path d="${line50}" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="4 3"/>` : ''}
+  </svg>`;
+}
+
+function buildAnnualSVG(revSeries, niSeries) {
+  if (!revSeries || !revSeries.length) return '<div class="muted">SEC年次財務データ未取得</div>';
+  const w = 520, h = 155, pad = 28;
+  const maxR = Math.max(...revSeries.map(r => Math.abs(r.val)), 1);
+  const bw = (w - pad * 2) / revSeries.length;
+  const bars = revSeries.map((r, i) => {
+    const bh = Math.max(4, (Math.abs(r.val) / maxR) * (h - pad * 2 - 14));
+    const bx = pad + i * bw + bw * 0.18;
+    const by = h - pad - bh;
+    const niMatch = (niSeries || []).find(n => n.end.slice(0, 4) === r.end.slice(0, 4));
+    const niText = niMatch ? `純利 ${fmtMoney(niMatch.val)}` : '';
+    return `
+      <rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="#0ea5e9" opacity="0.85"/>
+      <text x="${(bx + bw*0.32).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="var(--text)">${fmtMoney(r.val)}</text>
+      <text x="${(bx + bw*0.32).toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="9.5" fill="var(--text-muted)">${esc(r.end.slice(0, 4))}</text>
+      <text x="${(bx + bw*0.32).toFixed(1)}" y="${h - 3}" text-anchor="middle" font-size="8.5" fill="var(--text-muted)">${esc(niText)}</text>
+    `;
+  }).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;background:var(--surface-2);border-radius:10px;border:1px solid var(--border)">
+    <text x="${pad}" y="14" font-size="10" fill="var(--text-muted)">SEC公式 売上高推移（年次 10-K/20-F）</text>
+    ${bars}
+  </svg>`;
+}
+
+function openDetail(ticker) {
+  const s = STATE.stockMap[ticker];
+  if (!s) return;
+  STATE.currentDetail = ticker;
+  updateModalButtons(ticker);
+
+  const p = s.profile, sc = s.scores, m = s.metrics, e = s.earnings, v = s.valuation, tb = s.tenbagger, rk = s.risk, tc = s.technical;
+
+  document.getElementById('modalHeaderLeft').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0;font-size:22px">${esc(s.ticker)}</h2>
+      <span class="grade grade-${sc.grade}" style="font-size:14px;height:26px">${sc.grade} / ${sc.total}点</span>
+      ${s.timing.warning ? '<span class="pill warn" style="font-size:12px">⚠ 購入タイミング警戒</span>' : ''}
+      <span class="pill primary">${esc(p.sector_ja)} › ${esc(p.industry_profile)}</span>
+      <span class="pill">${esc(p.exchange)} / ${esc(p.cap_tier)}</span>
+      ${p.is_sp500 ? '<span class="pill">S&amp;P500</span>' : ''}
+      ${p.is_ndx100 ? '<span class="pill">NDX100</span>' : ''}
+      ${!p.is_index_member ? '<span class="pill free">指数外発掘</span>' : ''}
+      ${p.is_adr ? '<span class="pill">ADR</span>' : ''}
+    </div>
+    <div class="muted" style="margin-top:4px">${esc(p.name)} — 株価 <strong style="color:var(--text)">$${fmtNum(s.price.current)}</strong> (<span class="${clsSign(s.price.day_change_pct)}">${fmtPct(s.price.day_change_pct, false)}</span>) | 時価総額 ${fmtMoney(p.market_cap)}</div>
+  `;
+
+  const fundaBars = Object.values(sc.funda_breakdown).map(b => `
+    <div class="bar-row">
+      <span>${esc(b.label)}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, (b.score / b.max) * 100)}%"></div></div>
+      <span class="mono" style="text-align:right"><strong>${b.score}</strong>/${b.max}</span>
+    </div>
+  `).join('');
+
+  const tbk = sc.tech_breakdown;
+  const techBars = [
+    ['50日移動平均線', tbk.sma50, 8],
+    ['200日移動平均線', tbk.sma200, 4],
+    ['相対強度 (RS)', tbk.rs, 4],
+    ['出来高・高値更新', tbk.volume_high, 4],
+  ].map(([lbl, val, mx]) => `
+    <div class="bar-row">
+      <span>${lbl}</span>
+      <div class="bar-track"><div class="bar-fill tech" style="width:${Math.min(100, (val / mx) * 100)}%"></div></div>
+      <span class="mono" style="text-align:right"><strong>${val}</strong>/${mx}</span>
+    </div>
+  `).join('');
+
+  // 決算サプライズ履歴テーブル
+  const ehRows = (e.history || []).slice().reverse().map(h => `
+    <tr>
+      <td class="mono">${esc(h.quarter || h.period || '-')}</td>
+      <td class="mono">${h.eps_estimate !== null && h.eps_estimate !== undefined ? '$' + fmtNum(h.eps_estimate) : '未取得'}</td>
+      <td class="mono">${h.eps_actual !== null && h.eps_actual !== undefined ? '$' + fmtNum(h.eps_actual) : '未取得'}</td>
+      <td class="mono ${clsSign(h.surprise_pct)}">${fmtPct(h.surprise_pct, true)}</td>
+    </tr>
+  `).join('');
+
+  // 適正株価テーブル
+  const valHtml = v.available ? `
+    <div class="grid grid-4" style="margin-bottom:10px">
+      <div class="kpi-box"><div class="kpi-label">現在株価</div><div class="kpi-val mono">$${fmtNum(v.current_price)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">理論株価 (標準)</div><div class="kpi-val mono">$${fmtNum(v.fair_value_base)}</div><div class="kpi-sub">弱気 $${fmtNum(v.fair_value_bear)} 〜 強気 $${fmtNum(v.fair_value_bull)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">判定 / 上昇余地</div><div class="kpi-val mono ${clsSign(v.upside_pct)}">${esc(v.verdict)} (${fmtPct(v.upside_pct, false)})</div><div class="kpi-sub">安全余裕率: ${fmtPct(v.margin_of_safety_pct, false)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">前提条件 (FRED WACC)</div><div class="kpi-val mono">${v.assumptions.discount_rate_wacc_pct !== null && v.assumptions.discount_rate_wacc_pct !== undefined ? 'WACC ' + v.assumptions.discount_rate_wacc_pct + '%' : 'WACC 算出不可'}</div><div class="kpi-sub">標準成長前提: ${v.assumptions.growth_base_pct !== null && v.assumptions.growth_base_pct !== undefined ? v.assumptions.growth_base_pct + '%' : '評価保留'}</div></div>
+    </div>
+    <table><thead><tr><th>評価手法</th><th>弱気</th><th>標準理論株価</th><th>強気</th><th>前提</th></tr></thead>
+    <tbody>${v.methods.map(mt => `<tr><td><strong>${esc(mt.name)}</strong></td><td class="mono">$${fmtNum(mt.bear)}</td><td class="mono"><strong>$${fmtNum(mt.base)}</strong></td><td class="mono">$${fmtNum(mt.bull)}</td><td class="muted">${esc(mt.assumption || 'FRED金利ベース')}</td></tr>`).join('')}</tbody></table>
+  ` : `<div class="muted">${esc(v.note || 'データ不足のため算出保留')}</div>`;
+
+  // 3年後・5年後シナリオ
+  const scData = s.scenarios;
+  const buildScRows = (hObj, label) => ['bear', 'base', 'bull'].map(k => {
+    const x = hObj[k];
+    return `<tr>
+      <td><strong>${label} / ${x.label}</strong></td>
+      <td class="mono">${x.rev_growth_pct}% / ${x.eps_growth_pct}%</td>
+      <td class="mono">${x.target_pe}倍</td>
+      <td class="mono">${fmtMoney(x.projected_revenue)}</td>
+      <td class="mono">${x.projected_eps !== null ? '$' + fmtNum(x.projected_eps) : '-'}</td>
+      <td class="mono">${fmtMoney(x.projected_market_cap)}</td>
+      <td class="mono"><strong>${x.projected_price !== null ? '$' + fmtNum(x.projected_price) : '未算出'}</strong></td>
+      <td class="mono ${clsSign(x.upside_pct)}">${fmtPct(x.upside_pct, false)} (年率 ${fmtPct(x.cagr_pct, false)})</td>
+    </tr>`;
+  }).join('');
+
+  // 同業他社比較
+  const pm = s.peer_medians || {};
+  const peerRows = [
+    ['予想PER', fmtNum(m.forward_pe, 1), fmtNum(pm.forward_pe, 1)],
+    ['PSR', fmtNum(m.psr, 2), fmtNum(pm.psr, 2)],
+    ['EV / EBITDA', fmtNum(m.ev_ebitda, 1), fmtNum(pm.ev_ebitda, 1)],
+    ['ROE', fmtPct(m.roe, true, false), fmtPct(pm.roe, true, false)],
+    ['粗利益率', fmtPct(m.gross_margin, true, false), fmtPct(pm.gross_margin, true, false)],
+  ];
+
+  document.getElementById('modalBody').innerHTML = `
+    ${s.timing.warning ? `<div class="alert-box alert-warn">⚠ <strong>購入タイミング警戒</strong>：${esc(s.timing.warning_reason)}</div>` : ''}
+
+    <!-- ファンダ評価と購入タイミング評価の分離表示 + データ品質 -->
+    <div class="grid grid-4" style="margin-bottom:14px">
+      <div class="kpi-box">
+        <div class="kpi-label">ファンダメンタルズ評価 (80%)</div>
+        <div class="kpi-val mono">${sc.fundamental} / 80点 <span class="grade grade-${sc.fundamental_grade}">${sc.fundamental_grade}</span></div>
+        <div class="kpi-sub">業種基準: ${esc(p.industry_profile)} ${p.is_unprofitable_growth ? '(赤字成長モード)' : ''}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">購入タイミング評価 (20%)</div>
+        <div class="kpi-val mono ${s.timing.warning ? 'warn-text' : 'up'}">${sc.technical} / 20点</div>
+        <div class="kpi-sub">${esc(s.timing.status)}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">データ充足率 / 評価信頼度</div>
+        <div class="kpi-val mono">${s.data_quality.coverage_pct}% (${esc(s.data_quality.confidence)})</div>
+        <div class="kpi-sub">取得済 ${s.data_quality.available_items}/${s.data_quality.total_items} 項目（欠損過大評価防止済）</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">前回評価からの変化</div>
+        <div class="kpi-val mono ${clsSign(s.changes.score_1d)}">前日比 ${s.changes.score_1d !== null ? (s.changes.score_1d > 0 ? '+' : '') + s.changes.score_1d + 'pt' : '初回基準'}</div>
+        <div class="kpi-sub">前週比: ${s.changes.score_1w ?? '-'} / 前月比: ${s.changes.score_1m ?? '-'}</div>
+      </div>
+    </div>
+
+    <!-- チャート2種 -->
+    <div class="grid grid-2" style="margin-bottom:14px">
+      <div>${buildPriceSVG(s.chart)}</div>
+      <div>${buildAnnualSVG(s.annual_series?.revenue, s.annual_series?.net_income)}</div>
+    </div>
+
+    <!-- 採点内訳 & 評価根拠 -->
+    <div class="grid grid-2" style="margin-bottom:14px">
+      <div class="card" style="margin:0">
+        <div class="card-title">ファンダメンタルズ採点内訳 (80点満点)</div>
+        ${fundaBars}
+        <div class="muted" style="margin-top:8px;font-size:11px">${(s.data_quality.qualitative_notes || []).map(n => `• ${esc(n)}`).join('<br>')}</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="card-title">テクニカル採点内訳 (20点満点) &amp; 評価根拠</div>
+        ${techBars}
+        <div style="margin-top:10px;font-size:12px">
+          <strong>主な評価根拠：</strong>
+          <ul style="margin:4px 0 0 18px;padding:0">${(s.reasons || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+        </div>
+        <div class="muted" style="margin-top:8px">50日線: $${fmtNum(tc.sma50)} (${fmtPct(tc.dist_sma50_pct,false)}) | 200日線: $${fmtNum(tc.sma200)} | 対SPY RS: ${fmtPct(tc.rs_vs_spy_pct,false)} | 出来高倍率: ${fmtNum(tc.volume_ratio,2)}倍</div>
+      </div>
+    </div>
+
+    <!-- 適正株価 & 決算サプライズ -->
+    <div class="card">
+      <div class="card-title">適正株価・割安度分析（複数手法統合）</div>
+      ${valHtml}
+    </div>
+
+    <div class="grid grid-2" style="margin-bottom:14px">
+      <div class="card" style="margin:0">
+        <div class="card-title">決算サプライズ・業績予想修正</div>
+        <div class="grid grid-2" style="margin-bottom:10px">
+          <div class="kpi-box"><div class="kpi-label">連続EPS予想超過</div><div class="kpi-val mono">${e.beat_streak} 期連続</div><div class="kpi-sub">直近サプライズ: ${fmtPct(e.latest_surprise_pct, true)}</div></div>
+          <div class="kpi-box"><div class="kpi-label">90日EPS予想修正</div><div class="kpi-val mono ${clsSign(e.eps_rev_90d_pct)}">${fmtPct(e.eps_rev_90d_pct, true)}</div><div class="kpi-sub">直近30日 上方${e.up_revisions_30d}件 / 下方${e.down_revisions_30d}件</div></div>
+        </div>
+        <div class="muted" style="margin-bottom:8px">次回決算予定: <strong>${esc((e.next_earnings_dates || []).join(' 〜 ') || '未取得')}</strong> | 決算提出後株価反応: <span class="${clsSign(e.post_earnings_reaction)}">${fmtPct(e.post_earnings_reaction, true)}</span></div>
+        ${ehRows ? `<table><thead><tr><th>四半期</th><th>市場予想EPS</th><th>実績EPS</th><th>サプライズ</th></tr></thead><tbody>${ehRows}</tbody></table>` : '<div class="muted">決算サプライズ履歴未取得</div>'}
+      </div>
+
+      <div class="card" style="margin:0">
+        <div class="card-title">同業他社比較 (${esc(p.industry_profile)} 業種中央値)</div>
+        <table><thead><tr><th>指標</th><th>${esc(s.ticker)} (自社)</th><th>同業中央値</th></tr></thead>
+        <tbody>${peerRows.map(([l, a, b]) => `<tr><td>${l}</td><td class="mono"><strong>${a}</strong></td><td class="mono muted">${b}</td></tr>`).join('')}</tbody></table>
+        <div style="margin-top:12px" class="grid grid-3">
+          <div class="kpi-box"><div class="kpi-label">自己資本比率</div><div class="kpi-val mono" style="font-size:15px">${fmtPct(m.equity_ratio, true, false)}</div></div>
+          <div class="kpi-box"><div class="kpi-label">ネットキャッシュ</div><div class="kpi-val mono" style="font-size:15px">${fmtMoney(m.net_cash)}</div></div>
+          <div class="kpi-box"><div class="kpi-label">ROIC − WACC</div><div class="kpi-val mono ${clsSign(m.roic_minus_wacc)}" style="font-size:15px">${fmtPct(m.roic_minus_wacc, true)}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3年後・5年後シナリオ + インタラクティブシミュレーター -->
+    <div class="card">
+      <div class="card-title">3年後・5年後の株価予測シナリオ &amp; カスタムシミュレーター</div>
+      ${scData?.available ? `
+        <div class="table-wrap"><table>
+          <thead><tr><th>期間 / シナリオ</th><th>想定成長(売上/EPS)</th><th>想定PER</th><th>予想売上高</th><th>予想EPS</th><th>想定時価総額</th><th>想定株価</th><th>上昇率 (年平均)</th></tr></thead>
+          <tbody>${buildScRows(scData.year3, '3年後')}${buildScRows(scData.year5, '5年後')}</tbody>
+        </table></div>
+        <div class="sim-box">
+          <strong>インタラクティブ株価シミュレーター（成長率・評価倍率を自由に変更）</strong>
+          <div class="sim-controls" style="margin-top:8px">
+            <label>想定EPS年率成長率: <strong id="simGrowthVal">${scData.base_inputs.default_eps_growth_pct}%</strong>
+              <input id="simGrowth" type="range" min="-10" max="50" step="1" value="${scData.base_inputs.default_eps_growth_pct}">
+            </label>
+            <label>想定評価倍率 (PER): <strong id="simPeVal">${scData.base_inputs.default_pe}倍</strong>
+              <input id="simPe" type="range" min="6" max="60" step="1" value="${scData.base_inputs.default_pe}">
+            </label>
+          </div>
+          <div id="simOutput" class="grid grid-2"></div>
+        </div>
+      ` : '<div class="muted">データ不足のためシナリオ算出保留</div>'}
+    </div>
+
+    <!-- テンバガー発掘 & 財務リスク -->
+    <div class="grid grid-2" style="margin-bottom:14px">
+      <div class="card" style="margin:0">
+        <div class="card-title">テンバガー発掘分析 <span class="pill primary">${tb.score} / 100点</span></div>
+        <div class="grid grid-2" style="margin-bottom:8px">
+          <div class="kpi-box"><div class="kpi-label">10倍時の目標時価総額</div><div class="kpi-val mono" style="font-size:15px">${fmtMoney(tb.reverse_calc.target_market_cap)}</div></div>
+          <div class="kpi-box"><div class="kpi-label">10倍達成に必要な売上高</div><div class="kpi-val mono" style="font-size:15px">${fmtMoney(tb.reverse_calc.required_revenue)}</div><div class="kpi-sub">純利益率${tb.reverse_calc.assumed_net_margin_pct}%・PER${tb.reverse_calc.assumed_exit_pe}倍想定</div></div>
+          <div class="kpi-box"><div class="kpi-label">5年達成に必要な売上CAGR</div><div class="kpi-val mono" style="font-size:15px">${fmtPct(tb.reverse_calc.required_rev_cagr_5y_pct, false, false)}</div></div>
+          <div class="kpi-box"><div class="kpi-label">10年達成に必要な売上CAGR</div><div class="kpi-val mono" style="font-size:15px">${fmtPct(tb.reverse_calc.required_rev_cagr_10y_pct, false, false)}</div></div>
+        </div>
+        <div class="muted" style="font-size:11px">• インサイダー保有率: ${fmtPct(m.held_percent_insiders, true, false)} / R&amp;D対売上比: ${fmtPct(m.rd_to_rev, true, false)} / 年間株式希薄化率: ${fmtPct(m.dilution_rate, true)}<br>• ${esc(tb.probability_note)}</div>
+      </div>
+
+      <div class="card" style="margin:0">
+        <div class="card-title">財務・粉飾・倒産リスク評価 <span class="risk-badge risk-${rk.level}">Lv.${rk.level}: ${esc(rk.label)}</span></div>
+        <div class="grid grid-2" style="margin-bottom:8px">
+          <div class="kpi-box"><div class="kpi-label">Altman Z-Score</div><div class="kpi-val mono" style="font-size:15px">${rk.altman_z !== null && rk.altman_z !== undefined ? rk.altman_z : '算出不可'}</div><div class="kpi-sub">${esc(rk.altman_zone)}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Piotroski F-Score</div><div class="kpi-val mono" style="font-size:15px">${rk.piotroski_f !== null && rk.piotroski_f !== undefined ? rk.piotroski_f + ' / 9点' : '算出不可'}</div><div class="kpi-sub">${esc(rk.piotroski_status || ('取得項目 ' + rk.piotroski_avail + '/9'))}</div></div>
+          <div class="kpi-box"><div class="kpi-label">Beneish M-Score</div><div class="kpi-val mono" style="font-size:15px">${rk.beneish_m !== null && rk.beneish_m !== undefined ? rk.beneish_m : '算出不可'}</div><div class="kpi-sub">${esc(rk.beneish_status)}</div></div>
+          <div class="kpi-box"><div class="kpi-label">キャッシュランウェイ</div><div class="kpi-val mono" style="font-size:15px">${rk.cash_runway_years !== null ? rk.cash_runway_years + '年' : '営業CF黒字/不要'}</div><div class="kpi-sub">SBC対売上比: ${fmtPct(m.sbc_to_rev, true, false)}</div></div>
+        </div>
+        ${rk.warnings.length ? `<ul style="margin:4px 0 8px 18px;padding:0;font-size:12px" class="down">${rk.warnings.map(w => `<li><strong>[${esc(w.category)}]</strong> ${esc(w.detail)}</li>`).join('')}</ul>` : '<div class="up" style="font-size:12px;margin-bottom:8px">主要な財務・会計警戒アラートは検出されていません。</div>'}
+        <div class="muted" style="font-size:11px">${esc(rk.disclaimer)}</div>
+      </div>
+    </div>
+
+    <!-- データ取得元と更新日時 -->
+    <div class="card" style="margin:0">
+      <div class="card-title">データ取得元・更新日時</div>
+      <table><thead><tr><th>データソース</th><th>取得日時 (UTC)</th><th>内容</th></tr></thead>
+      <tbody>${(s.sources || []).map(src => `<tr><td><strong>${esc(src.name)}</strong></td><td class="mono muted">${esc(src.updated_at)}</td><td class="muted">${esc(src.detail)}</td></tr>`).join('')}</tbody></table>
+    </div>
+  `;
+
+  if (scData?.available) {
+    const updateSim = () => {
+      const g = Number(document.getElementById('simGrowth').value) / 100;
+      const pe = Number(document.getElementById('simPe').value);
+      document.getElementById('simGrowthVal').textContent = `${(g * 100).toFixed(0)}%`;
+      document.getElementById('simPeVal').textContent = `${pe}倍`;
+      const baseEps = scData.base_inputs.eps;
+      const curP = scData.base_inputs.current_price;
+      const out = document.getElementById('simOutput');
+      if (!baseEps || baseEps <= 0) {
+        out.innerHTML = '<div class="muted">現在EPSがマイナスまたは未取得のためPERベース試算は参考対象外です。</div>';
+        return;
+      }
+      const calcYr = (yr) => {
+        const epsY = baseEps * Math.pow(1 + g, yr);
+        const priceY = epsY * pe;
+        const upPct = ((priceY - curP) / curP) * 100;
+        const cagr = (Math.pow(priceY / curP, 1 / yr) - 1) * 100;
+        return `<div class="kpi-box">
+          <div class="kpi-label">${yr}年後 シミュレーション結果</div>
+          <div class="kpi-val mono ${clsSign(upPct)}">$${priceY.toFixed(2)} (${fmtPct(upPct, false)})</div>
+          <div class="kpi-sub">予想EPS $${epsY.toFixed(2)} × PER ${pe}倍 | 年平均リターン ${fmtPct(cagr, false)}</div>
+        </div>`;
+      };
+      out.innerHTML = calcYr(3) + calcYr(5);
+    };
+    document.getElementById('simGrowth').oninput = updateSim;
+    document.getElementById('simPe').oninput = updateSim;
+    updateSim();
+  }
+
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('detailModal').classList.remove('open');
+  STATE.currentDetail = null;
+}
+
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+boot();
+</script>
+</body>
+</html>
